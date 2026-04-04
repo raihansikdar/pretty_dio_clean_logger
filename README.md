@@ -7,16 +7,16 @@ A clean and customizable logging interceptor for [Dio](https://pub.dev/packages/
 
 ## ✨ Features
 
-- ✅ Pretty formatted request & response logs
-- ✅ JSON (Map & List) pretty printing
-- ✅ Support for FormData & file uploads
-- ✅ Request/Response headers logging
-- ✅ Response time tracking
-- ✅ Error logging with details
-- ✅ Custom log printer support
-- ✅ Powerful filtering system
-- ✅ Enable/disable logs easily
-- ✅ Compact & readable output
+-  Pretty formatted request & response logs
+-  JSON (Map & List) pretty printing
+-  Support for FormData & file uploads
+-  Request/Response headers logging
+-  Response time tracking
+-  Error logging with details
+-  Custom log printer support
+-  Powerful filtering system
+-  Enable/disable logs easily
+-  Compact & readable output
 
 ---
 
