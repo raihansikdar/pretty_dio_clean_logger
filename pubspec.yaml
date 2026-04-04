@@ -1,7 +1,7 @@
 name: pretty_dio_clean_logger
 description: A clean and customizable Dio logger that prints beautifully formatted request, response, and error logs with filtering support.
 version: 1.0.0
-homepage:
+repository: https://github.com/raihansikdar/pretty_dio_clean_logger
 
 environment:
   sdk: ^3.10.1
