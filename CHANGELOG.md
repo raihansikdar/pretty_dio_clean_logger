@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.0.0] - 2026-03-27
+## [1.0.0] - 2026-04-04
 
 ### 🎉 Initial Release
 
