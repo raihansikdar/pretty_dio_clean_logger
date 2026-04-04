@@ -1,10 +1,7 @@
 # pretty_dio_clean_logger
 
-[![Pub Version](https://img.shields.io/pub/v/pretty_dio_clean_logger.svg)](https://pub.dev/packages/pretty_dio_clean_logger)
-[![Likes](https://img.shields.io/pub/likes/pretty_dio_clean_logger)](https://pub.dev/packages/pretty_dio_clean_logger)
-[![Points](https://img.shields.io/pub/points/pretty_dio_clean_logger)](https://pub.dev/packages/pretty_dio_clean_logger)
 
-A clean and customizable logging interceptor for [Dio](https://pub.dev/packages/dio) that prints beautifully formatted request, response, and error logs.
+A clean and customizable logging interceptor for [Dio](https://pub.dev/packages/dio) that prints beautifully formatted request, response, and error logs. It includes **pretty_dio_clean_logger**, a cleaner and more refined version of [pretty_dio_logger](https://pub.dev/packages/pretty_dio_logger).
 
 ---
 
@@ -130,4 +127,4 @@ Feel free to open issues or submit pull requests to improve this package.
 
 ## 📄 License
 
-This project is licensed under the [MIT License](https://github.com/raihansikdar/flutter_smart_exit/blob/main/LICENSE).
+This project is licensed under the [MIT License](https://github.com/raihansikdar/pretty_dio_clean_logger/blob/main/LICENSE).
