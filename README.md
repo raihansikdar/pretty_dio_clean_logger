@@ -24,7 +24,7 @@ This package now uses different logging strategies depending on build mode:
 
 If you want logs in release builds, keep `enableLogOnRelease: true`.
 
-## Security Note for `enableLogOnRelease`
+## 🔒 Security Note for `enableLogOnRelease`
 
 `enableLogOnRelease` is an important setting from a security perspective.
 
