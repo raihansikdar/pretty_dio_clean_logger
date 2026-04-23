@@ -24,6 +24,35 @@ This package now uses different logging strategies depending on build mode:
 
 If you want logs in release builds, keep `enableLogOnRelease: true`.
 
+## Security Note for `enableLogOnRelease`
+
+`enableLogOnRelease` is an important setting from a security perspective.
+
+When `enableLogOnRelease` is `true`, request and response logs can appear in release builds. That may expose:
+
+- access tokens
+- session cookies
+- request headers
+- request bodies
+- API responses with private user data
+
+For production apps, you should enable release logging only when you fully understand the risk.
+
+Recommended guidance:
+
+- use `enableLogOnRelease: false` for normal production releases
+- enable it only for controlled internal builds, debugging, or trusted test environments
+- combine it with `filter` if you need to hide sensitive endpoints or binary data
+- use a custom `logPrint` if you want to redirect logs to a safer destination
+
+Example:
+
+```dart
+PrettyDioCleanLogger(
+  enableLogOnRelease: false,
+)
+```
+
 ## Usage
 
 Add the interceptor to your Dio instance:
