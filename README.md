@@ -1,130 +1,148 @@
 # pretty_dio_clean_logger
 
+A clean and customizable logging interceptor for [Dio](https://pub.dev/packages/dio) that prints formatted request, response, and error logs with filtering support.
 
-A clean and customizable logging interceptor for [Dio](https://pub.dev/packages/dio) that prints beautifully formatted request, response, and error logs. It includes **pretty_dio_clean_logger**, a cleaner and more refined version of [pretty_dio_logger](https://pub.dev/packages/pretty_dio_logger).
+## Features
 
----
+- Pretty request and response logs
+- JSON pretty printing for `Map` and `List`
+- Request and response header logging
+- Request body logging
+- Error logging with response details
+- `FormData` and `Uint8List` support
+- Custom log printer support with `logPrint`
+- Request/response filtering with `filter`
+- Release-mode logging control with `enableLogOnRelease`
 
-## ✨ Features
+## Logging Behavior
 
--  Pretty formatted request & response logs
--  JSON (Map & List) pretty printing
--  Support for FormData & file uploads
--  Request/Response headers logging
--  Response time tracking
--  Error logging with details
--  Custom log printer support
--  Powerful filtering system
--  Enable/disable logs easily
--  Compact & readable output
+This package now uses different logging strategies depending on build mode:
 
----
+- Debug mode: logs are buffered and flushed through `dart:developer` for grouped console output
+- Release mode: logs are printed line by line with `debugPrint`
+- Custom printer: if you pass `logPrint`, it overrides the default behavior in both debug and release mode
+
+If you want logs in release builds, keep `enableLogOnRelease: true`.
 
 ## Usage
 
-Simply add PrettyDioCleanLogger to your dio interceptors.
+Add the interceptor to your Dio instance:
 
-```
-Dio dio = Dio();
-dio.interceptors.add(PrettyDioCleanLogger());
+```dart
+import 'package:dio/dio.dart';
+import 'package:pretty_dio_clean_logger/pretty_dio_clean_logger.dart';
 
-// customization
-   dio.interceptors.add(PrettyDioCleanLogger(
-        requestHeader: true,
-        requestBody: true,
-        responseBody: true,
-        responseHeader: false,
-        error: true,
-        compact: true,
-        maxWidth: 90,
-        enabled: kDebugMode,
-        filter: (options, args){
-            // don't print requests with uris containing '/posts' 
-            if(options.path.contains('/posts')){
-              return false;
-            }
-            // don't print responses with unit8 list data
-            return !args.isResponse || !args.hasUint8ListData;
-          }
-      )
-    );
+final dio = Dio()
+  ..interceptors.add(
+    PrettyDioCleanLogger(),
+  );
 ```
 
-## 📸 Example Output
+## Configuration Example
 
-```
-┌┤ Request │ POST
-│  https://api.example.com/login
-├────────────────────────────────────────────
-│ Headers:
-│ Authorization: Bearer token
-├────────────────────────────────────────────
-│ Body:
-│ {
-│   "email": "user@email.com",
-│   "password": "******"
-│ }
-└────────────────────────────────────────────
-```
+```dart
+import 'package:dio/dio.dart';
+import 'package:pretty_dio_clean_logger/pretty_dio_clean_logger.dart';
 
+final dio = Dio()
+  ..interceptors.add(
+    PrettyDioCleanLogger(
+      requestHeader: true,
+      requestBody: true,
+      responseBody: true,
+      responseHeader: false,
+      error: true,
+      compact: true,
+      maxWidth: 120,
+      enabled: true,
+      enableLogOnRelease: true,
+      filter: (options, args) {
+        if (options.path.contains('/posts')) {
+          return false;
+        }
 
-```
-┌┤ Response │ POST │ Status: 200 OK │ Time: 245 ms
-│  https://api.example.com/login
-├────────────────────────────────────────────
-│ Headers:
-│ content-type: application/json
-│ cache-control: no-cache
-├────────────────────────────────────────────
-│ Body:
-│ {
-│   "success": true,
-│   "message": "Login successful",
-│   "data": {
-│     "user_id": 101,
-│     "name": "Raihan",
-│     "token": "abc123xyz"
-│   }
-│ }
-└────────────────────────────────────────────
+        return !args.isResponse || !args.hasUint8ListData;
+      },
+    ),
+  );
 ```
 
-```
-┌┤ DioError │ Status: 401 Unauthorized │ Time: 180 ms
-│  https://api.example.com/login
-├────────────────────────────────────────────
-│ Type: DioExceptionType.badResponse
-├────────────────────────────────────────────
-│ Body:
-│ {
-│   "success": false,
-│   "message": "Invalid email or password"
-│ }
-└────────────────────────────────────────────
+## Custom Log Printer
+
+You can override the default logger completely:
+
+```dart
+PrettyDioCleanLogger(
+  logPrint: (object) {
+    print(object);
+  },
+)
 ```
 
+This is useful if you want to:
+
+- write logs to a file
+- forward logs to another logger
+- enforce the same logging behavior in all build modes
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `request` | `bool` | `true` | Show request line |
+| `requestHeader` | `bool` | `false` | Show request headers and extras |
+| `requestBody` | `bool` | `false` | Show request body |
+| `responseHeader` | `bool` | `false` | Show response headers |
+| `responseBody` | `bool` | `true` | Show response body |
+| `error` | `bool` | `true` | Show Dio errors |
+| `compact` | `bool` | `true` | Print compact JSON when possible |
+| `maxWidth` | `int` | `120` | Maximum log line width |
+| `logPrint` | `void Function(Object)?` | `null` | Custom log printer |
+| `filter` | `bool Function(RequestOptions, FilterArgs)?` | `null` | Filter request and response logs |
+| `enabled` | `bool` | `true` | Globally enable or disable logging |
+| `enableLogOnRelease` | `bool` | `true` | Show logs in release mode |
+
+## Filter Example
+
+```dart
+PrettyDioCleanLogger(
+  filter: (options, args) {
+    if (!args.isResponse) {
+      return !options.path.contains('/health');
+    }
+
+    return !args.hasUint8ListData;
+  },
+)
 ```
-┌┤ DioError │ DioExceptionType.connectionTimeout
-│  Connection timeout after 5000 ms
-├────────────────────────────────────────────
-│ Request:
-│ https://api.example.com/login
-└────────────────────────────────────────────
+
+## Example Output
+
+```text
+┌┤ Request │ GET
+│  https://jsonplaceholder.typicode.com/posts/1
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-##  👨‍💻 Author
-**Raihan Sikdar**
+```text
+┌┤ Response │ GET │ Status: 200 OK │ Time: 154 ms
+│  https://jsonplaceholder.typicode.com/posts/1
+┌ Body
+│
+│    {
+│      "id": 1,
+│      "title": "example"
+│    }
+│
+└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
 
-Website: [raihansikdar.com](https://raihansikdar.com)  
-Email: raihansikdar10@gmail.com  
-GitHub: [raihansikdar](https://github.com/raihansikdar)  
-LinkedIn: [raihansikdar](https://www.linkedin.com/in/raihansikdar/)
+## Notes
 
-## 🤝 Contributing
+- This package depends on Flutter because release-mode logging uses `debugPrint`
+- In debug mode, grouped output is intentional
+- In release mode, line-by-line output is intentional
 
-Contributions are welcome!
-Feel free to open issues or submit pull requests to improve this package.
+## License
 
-## 📄 License
-
-This project is licensed under the [MIT License](https://github.com/raihansikdar/pretty_dio_clean_logger/blob/main/LICENSE).
+This project is licensed under the [MIT License](LICENSE).

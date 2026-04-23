@@ -1,4 +1,4 @@
-import 'dart:developer';
+import 'dart:developer' as developer;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -10,6 +10,12 @@ const _timeStampKey = '_pdl_timeStamp_';
 /// A pretty clean logger for Dio
 /// it will print request/response info with a pretty format
 /// and also can filter the request/response by [RequestOptions]
+///
+/// Behavior:
+/// - In DEBUG mode   → uses dart:developer log() via StringBuffer (grouped output)
+/// - In RELEASE mode → uses debugPrint() directly (line by line)
+///
+/// Use [enableLogOnRelease] to control whether logs appear in release mode.
 class PrettyDioCleanLogger extends Interceptor {
   /// Print request [Options]
   final bool request;
@@ -44,7 +50,8 @@ class PrettyDioCleanLogger extends Interceptor {
   /// Size in which the Uint8List will be split
   static const int chunkSize = 20;
 
-  /// Log printer; defaults logPrint log to console.
+  /// Custom log printer; if provided, overrides the default logging behavior
+  /// for both debug and release modes.
   /// In flutter, you'd better use debugPrint.
   /// you can also write log in a file.
   final void Function(Object object)? logPrint;
@@ -54,6 +61,13 @@ class PrettyDioCleanLogger extends Interceptor {
 
   /// Enable logPrint
   final bool enabled;
+
+  /// Controls whether logs are shown in RELEASE mode.
+  /// - true  → logs will appear in release mode (using debugPrint)
+  /// - false → logs will be completely silent in release mode
+  ///
+  /// In DEBUG mode, this parameter has no effect — logs always show.
+  final bool enableLogOnRelease;
 
   /// Default constructor
   PrettyDioCleanLogger({
@@ -68,30 +82,45 @@ class PrettyDioCleanLogger extends Interceptor {
     this.logPrint,
     this.filter,
     this.enabled = true,
+    this.enableLogOnRelease = true,
   });
-  final buffer = StringBuffer();
-  // void _log(Object object) {
-  //   if (logPrint != null) {
-  //     logPrint!(object);
-  //   } else {
-  //    //  buffer.writeln(object.toString());
-  //    // log(buffer.toString());
-  //     log(object.toString());
-  //   }
-  // }
 
+  // StringBuffer used only in DEBUG mode for grouped output
+  final _buffer = StringBuffer();
+
+  /// Internal log method.
+  /// - If [logPrint] is provided → always use it (custom behavior)
+  /// - If DEBUG mode             → buffer the message (flushed later via dart:developer log)
+  /// - If RELEASE mode           → print immediately with debugPrint
   void _log(Object object) {
     if (logPrint != null) {
       logPrint!(object);
+      return;
+    }
+
+    if (kDebugMode) {
+      // DEBUG: collect into buffer, flushed as one grouped log
+      _buffer.writeln(object.toString());
     } else {
-      buffer.writeln(object.toString());
+      // RELEASE: print directly with debugPrint (dart:developer won't work here)
+      debugPrint(object.toString());
     }
   }
 
+  /// Flushes the buffer using dart:developer log() — only called in DEBUG mode.
+  /// dart:developer log() groups output nicely in the IDE console.
   void _flush() {
-    if (buffer.isEmpty) return;
-    log(buffer.toString());
-    buffer.clear();
+    if (!kDebugMode) return; // release mode doesn't use buffer
+    if (_buffer.isEmpty) return;
+    developer.log(_buffer.toString());
+    _buffer.clear();
+  }
+
+  /// Master guard: checks both [enabled] and [enableLogOnRelease]
+  bool get _shouldLog {
+    if (!enabled) return false;
+    if (!kDebugMode && !enableLogOnRelease) return false;
+    return true;
   }
 
   @override
@@ -99,7 +128,7 @@ class PrettyDioCleanLogger extends Interceptor {
     final extra = Map.of(options.extra);
     options.extra[_timeStampKey] = DateTime.timestamp().millisecondsSinceEpoch;
 
-    if (!enabled ||
+    if (!_shouldLog ||
         (filter != null &&
             !filter!(options, FilterArgs(false, options.data)))) {
       handler.next(options);
@@ -148,7 +177,7 @@ class PrettyDioCleanLogger extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (!enabled ||
+    if (!_shouldLog ||
         (filter != null &&
             !filter!(
               err.requestOptions,
@@ -170,7 +199,7 @@ class PrettyDioCleanLogger extends Interceptor {
         }
         _printBoxed(
           header:
-              'DioError │ Status: ${err.response?.statusCode} ${err.response?.statusMessage} │ Time: $diff ms',
+          'DioError │ Status: ${err.response?.statusCode} ${err.response?.statusMessage} │ Time: $diff ms',
           text: uri.toString(),
         );
         if (err.response != null && err.response?.data != null) {
@@ -189,7 +218,7 @@ class PrettyDioCleanLogger extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    if (!enabled ||
+    if (!_shouldLog ||
         (filter != null &&
             !filter!(
               response.requestOptions,
@@ -209,7 +238,7 @@ class PrettyDioCleanLogger extends Interceptor {
     if (responseHeader) {
       final responseHeaders = <String, String>{};
       response.headers.forEach(
-        (k, list) => responseHeaders[k] = list.toString(),
+            (k, list) => responseHeaders[k] = list.toString(),
       );
       _printMapAsTable(responseHeaders, header: 'Headers');
     }
@@ -255,7 +284,7 @@ class PrettyDioCleanLogger extends Interceptor {
     final method = response.requestOptions.method;
     _printBoxed(
       header:
-          'Response │ $method │ Status: ${response.statusCode} ${response.statusMessage}  │ Time: $responseTime ms',
+      'Response │ $method │ Status: ${response.statusCode} ${response.statusMessage}  │ Time: $responseTime ms',
       text: uri.toString(),
     );
   }
@@ -297,11 +326,11 @@ class PrettyDioCleanLogger extends Interceptor {
   String _indent([int tabCount = kInitialTab]) => tabStep * tabCount;
 
   void _printPrettyMap(
-    Map data, {
-    int initialTab = kInitialTab,
-    bool isListItem = false,
-    bool isLast = false,
-  }) {
+      Map data, {
+        int initialTab = kInitialTab,
+        bool isListItem = false,
+        bool isLast = false,
+      }) {
     var tabs = initialTab;
     final isRoot = tabs == kInitialTab;
     final initialIndent = _indent(tabs);
@@ -390,8 +419,8 @@ class PrettyDioCleanLogger extends Interceptor {
 
   bool _canFlattenMap(Map map) {
     return map.values
-            .where((dynamic val) => val is Map || val is List)
-            .isEmpty &&
+        .where((dynamic val) => val is Map || val is List)
+        .isEmpty &&
         map.toString().length < maxWidth;
   }
 
